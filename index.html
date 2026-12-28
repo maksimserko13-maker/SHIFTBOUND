@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080b1b">
+<meta name="description" content="SHIFTBOUND — a world-shifting 3D adventure by XROS GAMES STUDIO.">
+<title>SHIFTBOUND — XROS GAMES STUDIO</title>
+<style>
+:root{color-scheme:dark;--cyan:#62f5ee;--blue:#667cff;--ink:#080b1b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;color:#f4f7ff;touch-action:none}
+canvas{display:block;width:100%;height:100%}#game{position:fixed;inset:0}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,rgba(2,4,17,.48) 100%)}
+#topbar{position:fixed;top:env(safe-area-inset-top,12px);left:0;right:0;padding:14px 18px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.brand{font-weight:950;letter-spacing:.2em;font-size:clamp(15px,3vw,21px);text-shadow:0 0 18px #65e9ff66}.brand small{display:block;font-size:8px;letter-spacing:.32em;color:#9daacb;margin-top:4px}
+.stats{display:flex;gap:8px}.pill{background:#0b1530c9;border:1px solid #6beef055;border-radius:12px;padding:8px 11px;backdrop-filter:blur(12px);font-size:11px;letter-spacing:.1em;color:#c9d8f8}.pill b{color:var(--cyan);font-size:13px;margin-left:5px}
+#objective{position:fixed;top:88px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;width:90%;text-shadow:0 2px 14px #000}
+#objective strong{font-size:clamp(11px,2vw,14px);letter-spacing:.25em;color:#d9faff}#objective span{display:block;font-size:10px;color:#a6b7d8;margin-top:6px;letter-spacing:.08em}
+#energyWrap{position:fixed;top:145px;left:50%;transform:translateX(-50%);width:min(190px,42vw);height:5px;background:#ffffff20;border-radius:10px;overflow:hidden}#energy{height:100%;width:100%;background:linear-gradient(90deg,#657bff,#63fff0);box-shadow:0 0 12px #63fff0;transition:width .15s}
+#hint{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 145px);left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.13em;color:#d5e8ff;background:#08142dbb;border:1px solid #6ce9ed44;padding:9px 13px;border-radius:20px;white-space:nowrap;pointer-events:none}
+#controls{position:fixed;inset:0;pointer-events:none}
+#stick{position:absolute;left:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 25px);width:116px;height:116px;border:1px solid #8cecff55;border-radius:50%;background:#10234466;pointer-events:auto;touch-action:none;backdrop-filter:blur(5px)}
+#knob{position:absolute;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(145deg,#8efff5,#557dff);box-shadow:0 0 22px #55eaff88}
+#actions{position:absolute;right:17px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);display:grid;grid-template-columns:repeat(2,66px);gap:9px;pointer-events:auto}
+.action{height:61px;border:1px solid #6debf077;border-radius:17px;background:linear-gradient(145deg,#172b50dd,#0a1028e8);color:#eafcff;font-size:9px;font-weight:800;letter-spacing:.08em;box-shadow:0 5px 20px #0007;touch-action: manipulation}
+.action em{display:block;font-style:normal;font-size:19px;color:var(--cyan);margin-bottom:3px}.action:active{transform:scale(.96);background:#25446b}
+#jump{position:absolute;right:26px;bottom:calc(env(safe-area-inset-bottom,0px) + 166px);width:70px;height:70px;border-radius:50%;border:1px solid #a2f9ff99;background:#193a5ddd;color:white;font-weight:900;letter-spacing:.1em;pointer-events:auto;box-shadow:0 0 24px #54dfff55;touch-action:manipulation}
+#menu,#finish{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(120deg,#050817eF,#0a1534d9);backdrop-filter:blur(10px);z-index:5;padding:24px}
+.panel{width:min(470px,100%);text-align:center;border:1px solid #75eaff44;border-radius:25px;padding:34px 25px;background:linear-gradient(145deg,#101d3beF,#080d20f2);box-shadow:0 20px 90px #0009}
+.logo{font-size:clamp(38px,10vw,62px);font-weight:1000;letter-spacing:.08em;line-height:1;background:linear-gradient(90deg,#fff,#72f5ee 55%,#788bff);background-clip:text;color:transparent}
+.kicker{font-size:10px;letter-spacing:.35em;color:#92a6ce;margin:13px 0 25px}.panel p{font-size:13px;line-height:1.65;color:#b6c4df}
+.primary{margin-top:17px;width:100%;padding:16px;border:0;border-radius:13px;background:linear-gradient(90deg,#5b7dff,#4de5df);color:#071126;font-weight:950;letter-spacing:.18em;font-size:12px}
+.sub{font-size:9px;color:#8193b7;letter-spacing:.16em;margin-top:18px}
+#finish{display:none}#finish .logo{font-size:42px}
+#toast{position:fixed;top:48%;left:50%;transform:translate(-50%,-50%);background:#07162de8;border:1px solid #6af5ed88;border-radius:14px;padding:13px 19px;font-size:11px;letter-spacing:.12em;opacity:0;transition:opacity .2s;pointer-events:none;z-index:4}
+@media(min-width:800px){#stick{left:36px}#actions{right:35px}#hint{bottom:30px}}
+</style>
+</head>
+<body>
+<div id="game"></div><div id="vignette"></div>
+<div id="topbar"><div class="brand">SHIFTBOUND<small>XROS GAMES STUDIO</small></div><div class="stats"><div class="pill">LEVEL <b>01</b></div><div class="pill">SHARDS <b id="shards">0</b></div></div></div>
+<div id="objective"><strong>THE FIRST FRACTURE</strong><span>REACH THE PORTAL. THE WORLD ANSWERS TO YOU.</span></div><div id="energyWrap"><div id="energy"></div></div>
+<div id="hint">MOVE · JUMP · SHIFT THE WORLD</div>
+<div id="controls"><div id="stick"><div id="knob"></div></div><button id="jump">JUMP</button><div id="actions"><button class="action" id="rotate"><em>⟳</em>ROTATE</button><button class="action" id="gravity"><em>⇵</em>GRAVITY</button><button class="action" id="create"><em>✦</em>CREATE</button><button class="action" id="reset"><em>↺</em>RESTART</button></div></div>
+<div id="toast"></div>
+<div id="menu"><div class="panel"><div class="logo">SHIFTBOUND</div><div class="kicker">THE WORLD IS YOUR PLAYGROUND</div><p>A fractured world. One power that changes everything. Master the shifts, cross the impossible, and find your way through the first fracture.</p><button class="primary" id="start">ENTER THE FRACTURE</button><div class="sub">A NEW ADVENTURE FROM XROS GAMES STUDIO</div></div></div>
+<div id="finish"><div class="panel"><div class="kicker">FRACTURE STABILIZED</div><div class="logo">LEVEL 01</div><p>You found the way through. The world has only just begun to change.</p><button class="primary" id="again">PLAY AGAIN</button><div class="sub">SHIFTBOUND · XROS GAMES STUDIO</div></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const mount=document.querySelector('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x080d23);scene.fog=new THREE.FogExp2(0x080d23,.012);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9bdcff,0x15152e,2));
+const key=new THREE.DirectionalLight(0x9deaff,2.4);key.position.set(-12,22,10);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
+const rim=new THREE.PointLight(0x635bff,38,70);rim.position.set(12,9,-18);scene.add(rim);
+const mat=(color,emissive=0x000000,roughness=.65)=>new THREE.MeshStandardMaterial({color,emissive,roughness,metalness:.18});
+const islandMat=mat(0x182b4b),topMat=mat(0x29496b),edgeMat=mat(0x10213e),glowMat=mat(0x42e9e2,0x0d7778,.3),stoneMat=mat(0x344c73),darkMat=mat(0x111a35);
+const world=new THREE.Group();scene.add(world);
+function box(parent,x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+box(world,0,-1.1,0,18,2,18,islandMat);box(world,0,-.08,0,17.8,.18,17.8,topMat);
+for(let i=0;i<18;i++){let a=i/18*Math.PI*2;let r=8.9;let b=box(world,Math.cos(a)*r,-1.05,Math.sin(a)*r,1.5,2.2,1.5,edgeMat);b.rotation.y=a}
+const platformA=box(world,0,.2,-12,6,.45,5,stoneMat);
+const bridgeGroup=new THREE.Group();world.add(bridgeGroup);
+const bridge=box(bridgeGroup,0,-.05,-9,3.8,.35,4,glowMat);bridge.position.y=.12;
+const far=box(world,0,-.1,-16,7,.55,6,stoneMat);
+const goalBase=box(world,0,.3,-17,2.7,.3,2.7,glowMat);
+const portal=new THREE.Group();portal.position.set(0,1.9,-17);world.add(portal);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.12,12,48),new THREE.MeshStandardMaterial({color:0x79fff5,emissive:0x26c9d1,emissiveIntensity:2,metalness:.3,roughness:.2}));portal.add(ring);
+const inner=new THREE.Mesh(new THREE.CircleGeometry(.88,48),new THREE.MeshBasicMaterial({color:0x5b80ff,transparent:true,opacity:.35,side:THREE.DoubleSide}));portal.add(inner);
+const starMat=new THREE.MeshBasicMaterial({color:0x9bfff6});
+for(let i=0;i<90;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(Math.random()*.055+.018,6,6),starMat);s.position.set((Math.random()-.5)*95,Math.random()*45-5,(Math.random()-.5)*95);scene.add(s)}
+for(let i=0;i<12;i++){const p=box(world,(Math.random()-.5)*13,.1+Math.random()*2,-Math.random()*15-2,.35+Math.random(),.3+Math.random(),.35+Math.random(),stoneMat);p.rotation.set(Math.random(),Math.random(),Math.random())}
+const player=new THREE.Group();world.add(player);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.72,5,10),mat(0x59dfe2,0x0b434b,.3));body.position.y=.72;body.castShadow=true;player.add(body);
+const visor=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),new THREE.MeshStandardMaterial({color:0xc9ffff,emissive:0x48cbd4,emissiveIntensity:.8,metalness:.6,roughness:.15}));visor.scale.set(1,.62,.65);visor.position.set(0,1.08,-.24);player.add(visor);
+const ringPlayer=new THREE.Mesh(new THREE.TorusGeometry(.48,.035,6,24),glowMat);ringPlayer.rotation.x=Math.PI/2;ringPlayer.position.y=.12;player.add(ringPlayer);
+const shadow=new THREE.Mesh(new THREE.CircleGeometry(.55,24),new THREE.MeshBasicMaterial({color:0x020817,transparent:true,opacity:.45}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.025;player.add(shadow);
+const clock=new THREE.Clock();let running=false,finished=false,energy=100,shards=0,velY=0,onGround=true,lowGravity=0,bridgeTimer=0,rotating=0;
+const startPos=new THREE.Vector3(0,0,5);player.position.copy(startPos);
+const keys={};let joy={x:0,y:0};let lastToast=0;
+function toast(t){const el=document.querySelector('#toast');el.textContent=t;el.style.opacity=1;clearTimeout(lastToast);lastToast=setTimeout(()=>el.style.opacity=0,1150)}
+function updateUI(){document.querySelector('#energy').style.width=energy+'%';document.querySelector('#shards').textContent=shards}
+function spend(n){if(energy<n){toast('NOT ENOUGH SHIFT ENERGY');return false}energy-=n;updateUI();return true}
+function resetGame(){player.position.copy(startPos);velY=0;energy=100;shards=0;finished=false;lowGravity=0;bridgeTimer=0;bridgeGroup.visible=true;bridgeGroup.rotation.y=0;document.querySelector('#finish').style.display='none';updateUI();toast('FRACTURE RESET')}
+function jump(){if(!running||finished)return;if(onGround){velY=lowGravity>0?8.8:10.5;onGround=false}}
+document.querySelector('#start').onclick=()=>{document.querySelector('#menu').style.display='none';running=true;clock.start();toast('FIND THE PORTAL')};
+document.querySelector('#again').onclick=()=>{resetGame();running=true};
+document.querySelector('#jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
+document.querySelector('#reset').onclick=resetGame;
+document.querySelector('#rotate').onclick=()=>{if(!running||!spend(18))return;rotating+=Math.PI/2;bridgeGroup.rotation.y=rotating;toast('WORLD ROTATED')};
+document.querySelector('#gravity').onclick=()=>{if(!running||!spend(22))return;lowGravity=6;velY=Math.max(velY,5);toast('GRAVITY SHIFT · 6 SEC')};
+document.querySelector('#create').onclick=()=>{if(!running||!spend(28))return;bridgeGroup.visible=true;bridgeTimer=12;toast('BRIDGE CREATED · 12 SEC')};
+window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='KeyR')resetGame();if(e.code==='KeyQ')document.querySelector('#rotate').click();if(e.code==='KeyE')document.querySelector('#create').click();if(e.code==='KeyF')document.querySelector('#gravity').click()});
+window.addEventListener('keyup',e=>keys[e.code]=false);
+const stick=document.querySelector('#stick'),knob=document.querySelector('#knob');let stickId=null;
+function stickMove(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=39,k=Math.min(1,max/(len||1));joy.x=dx*k/max;joy.y=dy*k/max;knob.style.left=(50+joy.x*34)+'%';knob.style.top=(50+joy.y*34)+'%'}
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);stickMove(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)stickMove(e)});
+function releaseStick(e){if(e.pointerId!==stickId)return;stickId=null;joy={x:0,y:0};knob.style.left='50%';knob.style.top='50%'}
+stick.addEventListener('pointerup',releaseStick);stick.addEventListener('pointercancel',releaseStick);
+function collect(){if(shards<5&&player.position.distanceTo(new THREE.Vector3(-5,.3,1))<1.5){shards++;energy=Math.min(100,energy+18);updateUI();toast('ENERGY SHARD +1')}}
+const shardMesh=new THREE.Mesh(new THREE.OctahedronGeometry(.42),new THREE.MeshStandardMaterial({color:0x72fff0,emissive:0x16b9b1,emissiveIntensity:1.5,metalness:.4,roughness:.2}));shardMesh.position.set(-5,.8,1);world.add(shardMesh);
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()||.016,.04),t=clock.elapsedTime;
+if(running&&!finished){
+ if(lowGravity>0)lowGravity=Math.max(0,lowGravity-dt);
+ if(bridgeTimer>0){bridgeTimer-=dt;if(bridgeTimer<=0){bridgeGroup.visible=false;toast('CREATED BRIDGE FADED')}}
+ energy=Math.min(100,energy+dt*2.2);updateUI();
+ const ix=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0)+joy.x;
+ const iz=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0)+joy.y;
+ const forward=new THREE.Vector3(-Math.sin(camera.rotation.y),0,-Math.cos(camera.rotation.y));
+ const right=new THREE.Vector3(Math.cos(camera.rotation.y),0,-Math.sin(camera.rotation.y));
+ const move=right.multiplyScalar(ix).add(forward.multiplyScalar(-iz));if(move.length()>1)move.normalize();
+ const speed=5.8;player.position.x+=move.x*speed*dt;player.position.z+=move.z*speed*dt;
+ if(move.lengthSq()>.02)player.rotation.y=Math.atan2(move.x,move.z);
+ velY-= (lowGravity>0?7:23)*dt;player.position.y+=velY*dt;
+ const onIsland=player.position.x>-8.7&&player.position.x<8.7&&player.position.z>-8.7&&player.position.z<8.7;
+ const onBridge=bridgeGroup.visible&&Math.abs(player.position.x)<2.05&&player.position.z<-8.1&&player.position.z>-10.9;
+ const onFar=player.position.x>-3.7&&player.position.x<3.7&&player.position.z<-13&&player.position.z>-19;
+ if(player.position.y<=0&&(onIsland||onBridge||onFar)){player.position.y=0;velY=0;onGround=true}else onGround=false;
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-10,10);
+ if(player.position.y<-12){toast('FRACTURE RESET');player.position.copy(startPos);velY=0}
+ if(shards===0&&player.position.distanceTo(new THREE.Vector3(-5,0,1))<1.25){shards=1;energy=Math.min(100,energy+18);shardMesh.visible=false;updateUI();toast('ENERGY SHARD +1')}
+ if(player.position.distanceTo(new THREE.Vector3(0,0,-17))<1.5){finished=true;document.querySelector('#finish').style.display='flex'}
+}
+const target=new THREE.Vector3(player.position.x,player.position.y+1.1,player.position.z);
+const camDesired=new THREE.Vector3(player.position.x,player.position.y+5.4,player.position.z+9.2);
+camera.position.lerp(camDesired,.09);camera.lookAt(target);
+ring.rotation.z=t*.8;portal.rotation.y=Math.sin(t*.7)*.18;inner.material.opacity=.22+Math.sin(t*2)*.1;shardMesh.rotation.y=t*1.4;shardMesh.rotation.x=t*.7;
+renderer.render(scene,camera)}
+frame();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8))});
+</script>
+</body></html>
