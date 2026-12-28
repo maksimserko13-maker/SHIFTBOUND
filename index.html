@@ -39,11 +39,11 @@ canvas{display:block;width:100%;height:100%}#game{position:fixed;inset:0}
 <body>
 <div id="game"></div><div id="vignette"></div>
 <div id="topbar"><div class="brand">SHIFTBOUND<small>XROS GAMES STUDIO</small></div><div class="stats"><div class="pill">LEVEL <b>01</b></div><div class="pill">SHARDS <b id="shards">0</b></div></div></div>
-<div id="objective"><strong>THE FIRST FRACTURE</strong><span>REACH THE PORTAL. THE WORLD ANSWERS TO YOU.</span></div><div id="energyWrap"><div id="energy"></div></div>
+<div id="objective"><strong>THE FIRST FRACTURE</strong><span>FOLLOW THE LIGHT PATH · REACH THE PORTAL</span></div><div id="energyWrap"><div id="energy"></div></div>
 <div id="hint">MOVE · JUMP · SHIFT THE WORLD</div>
 <div id="controls"><div id="stick"><div id="knob"></div></div><button id="jump">JUMP</button><div id="actions"><button class="action" id="rotate"><em>⟳</em>ROTATE</button><button class="action" id="gravity"><em>⇵</em>GRAVITY</button><button class="action" id="create"><em>✦</em>CREATE</button><button class="action" id="reset"><em>↺</em>RESTART</button></div></div>
 <div id="toast"></div>
-<div id="menu"><div class="panel"><div class="logo">SHIFTBOUND</div><div class="kicker">THE WORLD IS YOUR PLAYGROUND</div><p>A fractured world. One power that changes everything. Master the shifts, cross the impossible, and find your way through the first fracture.</p><button class="primary" id="start">ENTER THE FRACTURE</button><div class="sub">A NEW ADVENTURE FROM XROS GAMES STUDIO</div></div></div>
+<div id="menu"><div class="panel"><div class="logo">SHIFTBOUND</div><div class="kicker">THE WORLD IS YOUR PLAYGROUND</div><p>A fractured world waits ahead. Follow the luminous causeway, collect energy, and use your shifts to cross the first fracture.</p><button class="primary" id="start">ENTER THE FRACTURE</button><div class="sub">A NEW ADVENTURE FROM XROS GAMES STUDIO</div></div></div>
 <div id="finish"><div class="panel"><div class="kicker">FRACTURE STABILIZED</div><div class="logo">LEVEL 01</div><p>You found the way through. The world has only just begun to change.</p><button class="primary" id="again">PLAY AGAIN</button><div class="sub">SHIFTBOUND · XROS GAMES STUDIO</div></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -59,6 +59,15 @@ const islandMat=mat(0x182b4b),topMat=mat(0x29496b),edgeMat=mat(0x10213e),glowMat
 const world=new THREE.Group();scene.add(world);
 function box(parent,x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 box(world,0,-1.1,0,18,2,18,islandMat);box(world,0,-.08,0,17.8,.18,17.8,topMat);
+// Permanent broad causeway creates a continuous walkable route to the portal.
+box(world,0,-.22,-12.45,8.4,.58,14.4,edgeMat);
+box(world,0,.085,-12.45,7.95,.12,14.05,topMat);
+for(const side of [-1,1]){
+ box(world,side*4.02,.22,-12.45,.16,.34,14.1,glowMat);
+ for(let i=0;i<7;i++) box(world,side*3.35,.16,-6.8-i*1.85,.12,.035,.72,glowMat);
+}
+for(let i=0;i<6;i++) box(world,0,.155,-7.2-i*1.85,1.05,.035,.12,glowMat);
+
 for(let i=0;i<18;i++){let a=i/18*Math.PI*2;let r=8.9;let b=box(world,Math.cos(a)*r,-1.05,Math.sin(a)*r,1.5,2.2,1.5,edgeMat);b.rotation.y=a}
 const platformA=box(world,0,.2,-12,6,.45,5,stoneMat);
 const bridgeGroup=new THREE.Group();world.add(bridgeGroup);
@@ -171,6 +180,8 @@ if(running&&!finished){
  const surfaces=[];
  if(player.position.x>-8.82&&player.position.x<8.82&&player.position.z>-8.82&&player.position.z<8.82) surfaces.push({top:.01,inside:true});
  const inRect=(x,z,cx,cz,hx,hz)=>Math.abs(x-cx)<=hx&&Math.abs(z-cz)<=hz;
+ // Continuous causeway collision; overlaps all landing platforms.
+ if(inRect(player.position.x,player.position.z,0,-12.45,4.25,7.25)) surfaces.push({top:.08,inside:true});
  if(inRect(player.position.x,player.position.z,0,-12,3.05,2.55)) surfaces.push({top:.425,inside:true});
  if(bridgeGroup.visible){
    bridge.updateMatrixWorld(true);
@@ -183,7 +194,7 @@ if(running&&!finished){
  const landing=surfaces.filter(s=>(velY<=0&&previousY>=s.top-.14&&player.position.y<=s.top+.12)||(stepUp&&s.top>=player.position.y-.04&&s.top-player.position.y<=.55)).sort((a,b)=>b.top-a.top)[0];
  if(landing){player.position.y=landing.top;velY=0;onGround=true}else onGround=false;
  player.position.x=THREE.MathUtils.clamp(player.position.x,-10,10);
- if(player.position.y<-8){toast('RETURNING TO THE LAST SAFE PLATFORM');player.position.copy(startPos);velY=0;onGround=true}
+ if(player.position.y<-2){toast('RETURNING TO THE LAST SAFE PLATFORM');player.position.copy(startPos);velY=0;onGround=true}
  if(shards===0&&player.position.distanceTo(new THREE.Vector3(-5,0,1))<1.25){shards=1;energy=Math.min(100,energy+18);shardMesh.visible=false;updateUI();toast('ENERGY SHARD +1')}
  if(player.position.distanceTo(new THREE.Vector3(0,0,-17))<1.5){finished=true;document.querySelector('#finish').style.display='flex'}
 }
