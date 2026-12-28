@@ -40,7 +40,7 @@ canvas{display:block;width:100%;height:100%}#game{position:fixed;inset:0}
 <div id="game"></div><div id="vignette"></div>
 <div id="topbar"><div class="brand">SHIFTBOUND<small>XROS GAMES STUDIO</small></div><div class="stats"><div class="pill">LEVEL <b>01</b></div><div class="pill">SHARDS <b id="shards">0</b></div></div></div>
 <div id="objective"><strong>THE FIRST FRACTURE</strong><span>FOLLOW THE LIGHT PATH · REACH THE PORTAL</span></div><div id="energyWrap"><div id="energy"></div></div>
-<div id="hint">MOVE · JUMP · SHIFT THE WORLD</div>
+<div id="hint">DRAG THE WORLD TO LOOK AROUND · MOVE · JUMP · SHIFT</div>
 <div id="controls"><div id="stick"><div id="knob"></div></div><button id="jump">JUMP</button><div id="actions"><button class="action" id="rotate"><em>⟳</em>ROTATE</button><button class="action" id="gravity"><em>⇵</em>GRAVITY</button><button class="action" id="create"><em>✦</em>CREATE</button><button class="action" id="reset"><em>↺</em>RESTART</button></div></div>
 <div id="toast"></div>
 <div id="menu"><div class="panel"><div class="logo">SHIFTBOUND</div><div class="kicker">THE WORLD IS YOUR PLAYGROUND</div><p>A fractured world waits ahead. Follow the luminous causeway, collect energy, and use your shifts to cross the first fracture.</p><button class="primary" id="start">ENTER THE FRACTURE</button><div class="sub">A NEW ADVENTURE FROM XROS GAMES STUDIO</div></div></div>
@@ -132,6 +132,24 @@ for(const s of [-1,1]){
 }
 
 const clock=new THREE.Clock();let running=false,finished=false,energy=100,shards=0,velY=0,onGround=true,lowGravity=0,bridgeTimer=0,rotating=0;
+let cameraYaw=0,cameraPitch=.42,cameraPointer=null,lastCameraX=0,lastCameraY=0;
+renderer.domElement.style.touchAction='none';
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(!running||finished)return;
+ cameraPointer=e.pointerId;lastCameraX=e.clientX;lastCameraY=e.clientY;
+ renderer.domElement.setPointerCapture(cameraPointer);
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(e.pointerId!==cameraPointer)return;
+ const dx=e.clientX-lastCameraX,dy=e.clientY-lastCameraY;
+ lastCameraX=e.clientX;lastCameraY=e.clientY;
+ cameraYaw-=dx*.006;
+ cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*.004,.12,1.05);
+});
+function stopCameraDrag(e){if(e.pointerId===cameraPointer)cameraPointer=null}
+renderer.domElement.addEventListener('pointerup',stopCameraDrag);
+renderer.domElement.addEventListener('pointercancel',stopCameraDrag);
+
 const startPos=new THREE.Vector3(0,0,5);player.position.copy(startPos);
 const keys={};let joy={x:0,y:0};let lastToast=0;
 function toast(t){const el=document.querySelector('#toast');el.textContent=t;el.style.opacity=1;clearTimeout(lastToast);lastToast=setTimeout(()=>el.style.opacity=0,1150)}
@@ -163,8 +181,8 @@ if(running&&!finished){
  energy=Math.min(100,energy+dt*2.2);updateUI();
  const ix=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0)+joy.x;
  const iz=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0)+joy.y;
- const forward=new THREE.Vector3(-Math.sin(camera.rotation.y),0,-Math.cos(camera.rotation.y));
- const right=new THREE.Vector3(Math.cos(camera.rotation.y),0,-Math.sin(camera.rotation.y));
+ const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));
+ const right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));
  const move=right.multiplyScalar(ix).add(forward.multiplyScalar(-iz));if(move.length()>1)move.normalize();
  const speed=5.8;player.position.x+=move.x*speed*dt;player.position.z+=move.z*speed*dt;
  if(move.lengthSq()>.02)player.rotation.y=Math.atan2(move.x,move.z);
@@ -199,8 +217,14 @@ if(running&&!finished){
  if(player.position.distanceTo(new THREE.Vector3(0,0,-17))<1.5){finished=true;document.querySelector('#finish').style.display='flex'}
 }
 const target=new THREE.Vector3(player.position.x,player.position.y+1.1,player.position.z);
-const camDesired=new THREE.Vector3(player.position.x,player.position.y+5.4,player.position.z+9.2);
-camera.position.lerp(camDesired,.09);camera.lookAt(target);
+const followDistance=9.2;
+const horizontal=followDistance*Math.cos(cameraPitch);
+const camDesired=new THREE.Vector3(
+ player.position.x+Math.sin(cameraYaw)*horizontal,
+ player.position.y+1.1+followDistance*Math.sin(cameraPitch),
+ player.position.z+Math.cos(cameraYaw)*horizontal
+);
+camera.position.lerp(camDesired,.12);camera.lookAt(target);
 ring.rotation.z=t*.8;portal.rotation.y=Math.sin(t*.7)*.18;inner.material.opacity=.22+Math.sin(t*2)*.1;shardMesh.rotation.y=t*1.4;shardMesh.rotation.x=t*.7;
 renderer.render(scene,camera)}
 frame();
