@@ -179,7 +179,8 @@ if(running&&!finished){
  }
  if(inRect(player.position.x,player.position.z,0,-16,3.55,3.05)) surfaces.push({top:.175,inside:true});
  if(inRect(player.position.x,player.position.z,0,-17,1.42,1.42)) surfaces.push({top:.45,inside:true});
- const landing=surfaces.filter(s=>velY<=0&&previousY>=s.top-.14&&player.position.y<=s.top+.12).sort((a,b)=>b.top-a.top)[0];
+ const stepUp=onGround;
+ const landing=surfaces.filter(s=>(velY<=0&&previousY>=s.top-.14&&player.position.y<=s.top+.12)||(stepUp&&s.top>=player.position.y-.04&&s.top-player.position.y<=.55)).sort((a,b)=>b.top-a.top)[0];
  if(landing){player.position.y=landing.top;velY=0;onGround=true}else onGround=false;
  player.position.x=THREE.MathUtils.clamp(player.position.x,-10,10);
  if(player.position.y<-8){toast('RETURNING TO THE LAST SAFE PLATFORM');player.position.copy(startPos);velY=0;onGround=true}
