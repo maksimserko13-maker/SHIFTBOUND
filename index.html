@@ -103,7 +103,25 @@ sphere(player,0,1.03,.27,.3,.39,.18,suitMat);
 for(const s of [-1,1]){const fin=box(player,s*.24,1.06,.39,.1,.48,.12,armorMat);fin.rotation.z=s*-.12}
 const ringPlayer=new THREE.Mesh(new THREE.TorusGeometry(.48,.035,8,32),glowMat);ringPlayer.rotation.x=Math.PI/2;ringPlayer.position.y=.09;player.add(ringPlayer);
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.62,32),new THREE.MeshBasicMaterial({color:0x020817,transparent:true,opacity:.52}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.018;player.add(shadow);
+
 const heroLight=new THREE.PointLight(0x4df6ee,2.2,4);heroLight.position.set(0,1.5,0);player.add(heroLight);
+// Signature explorer details: sculpted shoulder shells, chest insignia, gauntlets and twin energy thrusters.
+for(const s of [-1,1]){
+ const shoulder=sphere(player,s*.49,1.27,-.015,.235,.19,.25,lightArmor);shoulder.rotation.z=s*.18;
+ const shoulderCore=sphere(player,s*.49,1.29,-.19,.105,.075,.035,glowMat);
+ const forearm=sphere(arms[s===-1?0:1],s*.035,-.56,-.11,.12,.19,.07,armorMat);forearm.rotation.x=-.25;
+ const knee=sphere(legs[s===-1?0:1],0,-.53,-.14,.14,.12,.07,goldMat);
+ const boot=sphere(legs[s===-1?0:1],0,-.77,-.27,.13,.055,.06,lightArmor);
+}
+const chestBadge=new THREE.Mesh(new THREE.TorusGeometry(.105,.025,8,24),goldMat);chestBadge.position.set(0,.29,-.285);torso.add(chestBadge);
+const chestMark=new THREE.Mesh(new THREE.OctahedronGeometry(.075,0),glowMat);chestMark.position.set(0,.29,-.31);torso.add(chestMark);
+const backpack=sphere(player,0,1.16,.27,.31,.38,.2,darkMat);
+for(const s of [-1,1]){
+ const thruster=new THREE.Group();thruster.position.set(s*.2,1.05,.42);player.add(thruster);
+ const nozzle=new THREE.Mesh(new THREE.CylinderGeometry(.075,.11,.25,10),lightArmor);nozzle.rotation.x=Math.PI/2;thruster.add(nozzle);
+ const flame=new THREE.Mesh(new THREE.ConeGeometry(.07,.28,10),new THREE.MeshBasicMaterial({color:0x5ffcff,transparent:true,opacity:.8}));flame.rotation.x=-Math.PI/2;flame.position.z=.2;thruster.add(flame);
+}
+
 const clock=new THREE.Clock();let running=false,finished=false,energy=100,shards=0,velY=0,onGround=true,lowGravity=0,bridgeTimer=0,rotating=0;
 const startPos=new THREE.Vector3(0,0,5);player.position.copy(startPos);
 const keys={};let joy={x:0,y:0};let lastToast=0;
@@ -147,12 +165,24 @@ if(running&&!finished){
  torso.position.y=.93+(Math.abs(stride)*.035)+(onGround?0:Math.sin(t*5)*.025);
  head.rotation.y=Math.sin(t*.8)*.025;
  velY-= (lowGravity>0?7:23)*dt;player.position.y+=velY*dt;
- const onIsland=player.position.x>-8.7&&player.position.x<8.7&&player.position.z>-8.7&&player.position.z<8.7;
- const onBridge=bridgeGroup.visible&&Math.abs(player.position.x)<2.05&&player.position.z<-8.1&&player.position.z>-10.9;
- const onFar=player.position.x>-3.7&&player.position.x<3.7&&player.position.z<-13&&player.position.z>-19;
- if(player.position.y<=0&&(onIsland||onBridge||onFar)){player.position.y=0;velY=0;onGround=true}else onGround=false;
+ const previousY=player.position.y-velY*dt;
+ // Collision surfaces use their real top heights. The middle landing platform was
+ // previously missing from the checks, which let the player fall through the route.
+ const surfaces=[];
+ if(player.position.x>-8.82&&player.position.x<8.82&&player.position.z>-8.82&&player.position.z<8.82) surfaces.push({top:.01,inside:true});
+ const inRect=(x,z,cx,cz,hx,hz)=>Math.abs(x-cx)<=hx&&Math.abs(z-cz)<=hz;
+ if(inRect(player.position.x,player.position.z,0,-12,3.05,2.55)) surfaces.push({top:.425,inside:true});
+ if(bridgeGroup.visible){
+   bridge.updateMatrixWorld(true);
+   const localPoint=bridge.worldToLocal(new THREE.Vector3(player.position.x,0,player.position.z));
+   if(Math.abs(localPoint.x)<=1.95&&Math.abs(localPoint.z)<=2.08) surfaces.push({top:bridge.getWorldPosition(new THREE.Vector3()).y+.175,inside:true});
+ }
+ if(inRect(player.position.x,player.position.z,0,-16,3.55,3.05)) surfaces.push({top:.175,inside:true});
+ if(inRect(player.position.x,player.position.z,0,-17,1.42,1.42)) surfaces.push({top:.45,inside:true});
+ const landing=surfaces.filter(s=>velY<=0&&previousY>=s.top-.14&&player.position.y<=s.top+.12).sort((a,b)=>b.top-a.top)[0];
+ if(landing){player.position.y=landing.top;velY=0;onGround=true}else onGround=false;
  player.position.x=THREE.MathUtils.clamp(player.position.x,-10,10);
- if(player.position.y<-12){toast('FRACTURE RESET');player.position.copy(startPos);velY=0}
+ if(player.position.y<-8){toast('RETURNING TO THE LAST SAFE PLATFORM');player.position.copy(startPos);velY=0;onGround=true}
  if(shards===0&&player.position.distanceTo(new THREE.Vector3(-5,0,1))<1.25){shards=1;energy=Math.min(100,energy+18);shardMesh.visible=false;updateUI();toast('ENERGY SHARD +1')}
  if(player.position.distanceTo(new THREE.Vector3(0,0,-17))<1.5){finished=true;document.querySelector('#finish').style.display='flex'}
 }
