@@ -209,7 +209,7 @@ if(running&&!finished){
  const landing=surfaces.filter(s=>(velY<=0&&previousY>=s.top-.14&&player.position.y<=s.top+.12)||(stepUp&&s.top>=player.position.y-.04&&s.top-player.position.y<=.55)).sort((a,b)=>b.top-a.top)[0];
  if(landing){player.position.y=landing.top;velY=0;onGround=true}else onGround=false;
  player.position.x=THREE.MathUtils.clamp(player.position.x,-10,10);
- if(!bridgeGroup.visible&&player.position.z<-9.15&&Math.abs(player.position.x)<2.4){player.position.z=-9.15;toast('FRACTURE GAP · PRESS CREATE')}
+ if(!bridgeGroup.visible&&player.position.z<-8.65&&Math.abs(player.position.x)<2.4){player.position.z=-8.65;toast('FRACTURE GAP · PRESS CREATE')}
  if(!gateOpen&&player.position.z<-14.35&&Math.abs(player.position.x)<3.5){player.position.z=-14.35;toast('SEALED GATE · PRESS ROTATE')}
  if(player.position.y<-2){toast('RETURNING TO THE LAST SAFE PLATFORM');player.position.copy(startPos);velY=0;onGround=true}
  for(let i=0;i<shardPositions.length;i++){if(!shardTaken[i]&&player.position.distanceTo(shardPositions[i])<1.25){shardTaken[i]=true;shards++;energy=Math.min(100,energy+18);shardMeshes[i].visible=false;updateUI();toast('ENERGY SHARD '+shards+'/3')}}
