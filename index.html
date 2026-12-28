@@ -38,12 +38,12 @@ canvas{display:block;width:100%;height:100%}#game{position:fixed;inset:0}
 </head>
 <body>
 <div id="game"></div><div id="vignette"></div>
-<div id="topbar"><div class="brand">SHIFTBOUND<small>XROS GAMES STUDIO</small></div><div class="stats"><div class="pill">LEVEL <b>01</b></div><div class="pill">SHARDS <b id="shards">0</b></div></div></div>
+<div id="topbar"><div class="brand">SHIFTBOUND<small>XROS GAMES STUDIO</small></div><div class="stats"><div class="pill">LEVEL <b>01</b></div><div class="pill">SHARDS <b id="shards">0/3</b></div></div></div>
 <div id="objective"><strong>THE FIRST FRACTURE</strong><span id="objectiveText">COLLECT ENERGY SHARDS · 0/3</span></div><div id="energyWrap"><div id="energy"></div></div>
 <div id="hint">DRAG THE WORLD TO LOOK AROUND · MOVE · JUMP · SHIFT</div>
 <div id="controls"><div id="stick"><div id="knob"></div></div><button id="jump">JUMP</button><div id="actions"><button class="action" id="rotate"><em>⟳</em>ROTATE</button><button class="action" id="gravity"><em>⇵</em>GRAVITY</button><button class="action" id="create"><em>✦</em>CREATE</button><button class="action" id="reset"><em>↺</em>RESTART</button></div></div>
 <div id="toast"></div>
-<div id="menu"><div class="panel"><div class="logo">SHIFTBOUND</div><div class="kicker">THE WORLD IS YOUR PLAYGROUND</div><p>A fractured world blocks your way. Collect 3 energy shards hidden across the island, then reach the portal. ROTATE turns the world bridge. GRAVITY slows your fall for longer jumps. CREATE builds a temporary bridge for 12 seconds. JUMP clears gaps. RESTART retries the level.</p><button class="primary" id="start">ENTER THE FRACTURE</button><div class="sub">A NEW ADVENTURE FROM XROS GAMES STUDIO</div></div></div>
+<div id="menu"><div class="panel"><div class="logo">SHIFTBOUND</div><div class="kicker">THE WORLD IS YOUR PLAYGROUND</div><p>A fractured world blocks your way. Collect 3 energy shards, then use ROTATE to open the sealed gate before reaching the portal. GRAVITY slows your fall for longer jumps. CREATE builds a temporary bridge for 12 seconds. JUMP clears gaps. RESTART retries the level.</p><button class="primary" id="start">ENTER THE FRACTURE</button><div class="sub">A NEW ADVENTURE FROM XROS GAMES STUDIO</div></div></div>
 <div id="finish"><div class="panel"><div class="kicker">FRACTURE STABILIZED</div><div class="logo">LEVEL 01</div><p>You found the way through. The world has only just begun to change.</p><button class="primary" id="again">PLAY AGAIN</button><div class="sub">SHIFTBOUND · XROS GAMES STUDIO</div></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -75,6 +75,10 @@ const bridge=box(bridgeGroup,0,-.05,-9,3.8,.35,4,glowMat);bridge.position.y=.12;
 const far=box(world,0,-.1,-16,7,.55,6,stoneMat);
 const goalBase=box(world,0,.3,-17,2.7,.3,2.7,glowMat);
 const portal=new THREE.Group();portal.position.set(0,1.9,-17);world.add(portal);
+const gateGroup=new THREE.Group();gateGroup.position.set(0,.95,-14.9);world.add(gateGroup);
+box(gateGroup,0,0,0,6.6,1.8,.32,mat(0x263e68,0x101c45));
+box(gateGroup,0,.12,-.19,6,.12,.12,glowMat);
+let gateOpen=false;
 const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.12,12,48),new THREE.MeshStandardMaterial({color:0x79fff5,emissive:0x26c9d1,emissiveIntensity:2,metalness:.3,roughness:.2}));portal.add(ring);
 const inner=new THREE.Mesh(new THREE.CircleGeometry(.88,48),new THREE.MeshBasicMaterial({color:0x5b80ff,transparent:true,opacity:.35,side:THREE.DoubleSide}));portal.add(inner);
 const starMat=new THREE.MeshBasicMaterial({color:0x9bfff6});
@@ -155,15 +159,15 @@ renderer.domElement.addEventListener('pointercancel',stopCameraDrag);
 const startPos=new THREE.Vector3(0,0,5);player.position.copy(startPos);
 const keys={};let joy={x:0,y:0};let lastToast=0;
 function toast(t){const el=document.querySelector('#toast');el.textContent=t;el.style.opacity=1;clearTimeout(lastToast);lastToast=setTimeout(()=>el.style.opacity=0,1150)}
-function updateUI(){document.querySelector('#energy').style.width=energy+'%';document.querySelector('#shards').textContent=shards+'/3';document.querySelector('#objectiveText').textContent=shards<3?'COLLECT ENERGY SHARDS · '+shards+'/3':'ALL SHARDS FOUND · REACH THE PORTAL'}
+function updateUI(){document.querySelector('#energy').style.width=energy+'%';document.querySelector('#shards').textContent=shards+'/3';document.querySelector('#objectiveText').textContent=shards<3?'COLLECT ENERGY SHARDS · '+shards+'/3':(!gateOpen?'ROTATE THE GATE · OPEN THE WAY':'GATE OPEN · REACH THE PORTAL')}
 function spend(n){if(energy<n){toast('NOT ENOUGH SHIFT ENERGY');return false}energy-=n;updateUI();return true}
-function resetGame(){player.position.copy(startPos);velY=0;energy=100;shards=0;shardTaken.fill(false);shardMeshes.forEach(m=>m.visible=true);finished=false;lowGravity=0;bridgeTimer=0;bridgeGroup.visible=true;bridgeGroup.rotation.y=0;document.querySelector('#finish').style.display='none';updateUI();toast('FRACTURE RESET')}
+function resetGame(){player.position.copy(startPos);velY=0;energy=100;shards=0;shardTaken.fill(false);shardMeshes.forEach(m=>m.visible=true);finished=false;lowGravity=0;bridgeTimer=0;bridgeGroup.visible=true;bridgeGroup.rotation.y=0;gateOpen=false;gateGroup.rotation.y=0;document.querySelector('#finish').style.display='none';updateUI();toast('FRACTURE RESET')}
 function jump(){if(!running||finished)return;if(onGround){velY=lowGravity>0?8.8:10.5;onGround=false}}
 document.querySelector('#start').onclick=()=>{document.querySelector('#menu').style.display='none';running=true;clock.start();toast('FIND THE PORTAL')};
 document.querySelector('#again').onclick=()=>{resetGame();running=true};
 document.querySelector('#jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
 document.querySelector('#reset').onclick=resetGame;
-document.querySelector('#rotate').onclick=()=>{if(!running||!spend(18))return;rotating+=Math.PI/2;bridgeGroup.rotation.y=rotating;toast('WORLD ROTATED')};
+document.querySelector('#rotate').onclick=()=>{if(!running||!spend(18))return;if(!gateOpen){gateOpen=true;gateGroup.rotation.y=Math.PI/2;toast('GATE UNLOCKED · PATH CLEAR')}else{rotating+=Math.PI/2;bridgeGroup.rotation.y=rotating;toast('BRIDGE ROTATED')}updateUI()};
 document.querySelector('#gravity').onclick=()=>{if(!running||!spend(22))return;lowGravity=6;velY=Math.max(velY,5);toast('GRAVITY SHIFT · 6 SEC')};
 document.querySelector('#create').onclick=()=>{if(!running||!spend(28))return;bridgeGroup.visible=true;bridgeTimer=12;toast('BRIDGE CREATED · 12 SEC')};
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='KeyR')resetGame();if(e.code==='KeyQ')document.querySelector('#rotate').click();if(e.code==='KeyE')document.querySelector('#create').click();if(e.code==='KeyF')document.querySelector('#gravity').click()});
@@ -214,9 +218,10 @@ if(running&&!finished){
  const landing=surfaces.filter(s=>(velY<=0&&previousY>=s.top-.14&&player.position.y<=s.top+.12)||(stepUp&&s.top>=player.position.y-.04&&s.top-player.position.y<=.55)).sort((a,b)=>b.top-a.top)[0];
  if(landing){player.position.y=landing.top;velY=0;onGround=true}else onGround=false;
  player.position.x=THREE.MathUtils.clamp(player.position.x,-10,10);
+ if(!gateOpen&&player.position.z<-14.35&&Math.abs(player.position.x)<3.5){player.position.z=-14.35;toast('SEALED GATE · PRESS ROTATE')}
  if(player.position.y<-2){toast('RETURNING TO THE LAST SAFE PLATFORM');player.position.copy(startPos);velY=0;onGround=true}
  for(let i=0;i<shardPositions.length;i++){if(!shardTaken[i]&&player.position.distanceTo(shardPositions[i])<1.25){shardTaken[i]=true;shards++;energy=Math.min(100,energy+18);shardMeshes[i].visible=false;updateUI();toast('ENERGY SHARD '+shards+'/3')}}
- if(player.position.distanceTo(new THREE.Vector3(0,0,-17))<1.5){if(shards===3){finished=true;document.querySelector('#finish').style.display='flex'}else{player.position.z=-15.5;toast('PORTAL LOCKED · FIND ALL 3 SHARDS')}}
+ if(player.position.distanceTo(new THREE.Vector3(0,0,-17))<1.5){if(shards===3&&gateOpen){finished=true;document.querySelector('#finish').style.display='flex'}else{player.position.z=-15.5;toast(shards<3?'PORTAL LOCKED · FIND ALL 3 SHARDS':'ROTATE THE GATE FIRST')}}
 }
 const target=new THREE.Vector3(player.position.x,player.position.y+1.1,player.position.z);
 const followDistance=9.2;
